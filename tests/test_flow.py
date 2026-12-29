@@ -22,5 +22,5 @@ def test_reject_changes_nothing():
     assert decide(r, approve=False).json()["status"] == "rejected"
     assert "7" in c.get("/api/state").json()["world"]["users"]
 
-def test_unknown_request_fails_safely():
-    assert new("make me a sandwich")["status"] == "failed"
+def test_demo_mode_explains_its_limit():
+    assert "Demo mode" in new("make me a sandwich")["result"]

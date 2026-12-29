@@ -8,7 +8,7 @@ def assess(tool, args, confidence):
         return "high", "Email leaves the company and cannot be recalled"
     if tool == "refund_order" and args.get("amount", 0) > REFUND_LIMIT:
         return "high", f"Refund is above the ${REFUND_LIMIT} limit"
-    if tool not in ("lookup_order", "refund_order"):
+    if tool not in ("lookup_order", "refund_order", "answer"):
         return "high", "Unknown tool"
     if confidence < 0.75:
         return "high", "The planner is not confident"

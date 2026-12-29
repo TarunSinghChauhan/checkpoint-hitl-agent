@@ -3,7 +3,9 @@ from . import db
 def check(tool, args):
     """Raise ValueError unless the action is possible right now."""
     w = db.get("world")
-    if tool == "lookup_order":
+    if tool == "answer":
+        if not args.get("text"): raise ValueError("The model returned no answer")
+    elif tool == "lookup_order":
         if str(args.get("order_id")) not in w["orders"]: raise ValueError("Order not found")
     elif tool == "refund_order":
         o = w["orders"].get(str(args.get("order_id")))
@@ -21,6 +23,8 @@ def check(tool, args):
 def run(tool, args):
     with db.lock:
         check(tool, args)
+        if tool == "answer":
+            return str(args["text"])
         w = db.get("world")
         if tool == "lookup_order":
             o = w["orders"][str(args["order_id"])]
