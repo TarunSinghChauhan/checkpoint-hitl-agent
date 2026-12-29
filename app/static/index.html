@@ -34,7 +34,10 @@ main{display:block;max-width:720px;text-align:left}
 #list,#world{position:fixed;top:0;bottom:0;width:min(330px,88vw);overflow:auto;background:#101013f2;padding:24px 18px 80px;z-index:5;transition:transform .35s}
 #list{left:0;transform:translateX(-105%)}#world{right:0;border-radius:0;transform:translateX(105%)}#list.open,#world.open{transform:none}
 .tab{position:fixed;bottom:16px;z-index:6;font-size:12px}
-</style></head><body>
+#logo{transition:transform 1s ease}#f,#chips,#err,main,.tab{transition:opacity 1s ease .3s}
+body.intro{background:#000;overflow:hidden}body.intro #logo{transform:translateY(calc(50vh - 50px))}
+body.intro :is(#f,#chips,#err,main,.tab){opacity:0;visibility:hidden;transition:none}
+</style></head><body class="intro">
 <canvas class="fx" id="dust"></canvas><canvas class="fx" id="boom"></canvas>
 <header><h1>Checkpoint</h1><canvas id="logo" aria-hidden="true"></canvas>
 <form id="f"><input id="t" aria-label="Task" placeholder="Tell the agent what to do"><button class="primary">Run task</button></form>
@@ -62,7 +65,9 @@ function type(){const W=logo.width=logo.clientWidth,H=logo.height=100,size=Math.
  const px=lg.getImageData(0,0,W,H).data,have=new Set(dots.map(d=>d.hx+','+d.hy));
  for(let y=0;y<H;y+=3)for(let x=0;x<W;x+=3)if(px[(y*W+x)*4+3]>128&&!have.has(x+','+y))
   dots.push({hx:x,hy:y,x:still?x:x+Math.random()*30-15,y:still?y:Math.random()*H,vx:0,vy:0,c:`hsl(240 3% ${55+Math.random()*40}%)`})}
-function typing(){if(typed<10){typed++;dots=[...dots];type();setTimeout(typing,190)}}
+const reveal=()=>document.body.classList.remove('intro');
+function typing(){if(typed<10){typed++;type();setTimeout(typing,220)}else setTimeout(reveal,still?0:1100)}
+addEventListener('pointerdown',reveal,{once:true});
 function tick(){
  dust.clearRect(0,0,innerWidth,innerHeight);dust.fillStyle='#55555c';
  for(const s of stars){if(!still){s.x+=s.dx;s.y+=s.dy;if(s.x<-30||s.x>innerWidth+30)s.dx*=-1;if(s.y<-30||s.y>innerHeight+30)s.dy*=-1}}
