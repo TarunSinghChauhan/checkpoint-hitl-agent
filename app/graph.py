@@ -45,4 +45,10 @@ g = StateGraph(State)
 for name, fn in [("plan", plan), ("gate", gate), ("execute", execute)]:
     g.add_node(name, fn)
 g.add_edge(START, "plan"); g.add_edge("plan", "gate"); g.add_edge("gate", "execute"); g.add_edge("execute", END)
-graph = g.compile(checkpointer=SqliteSaver(db.conn))
+if db.URL:
+    from langgraph.checkpoint.postgres import PostgresSaver
+    saver = PostgresSaver(db.conn)
+    saver.setup()
+else:
+    saver = SqliteSaver(db.conn)
+graph = g.compile(checkpointer=saver)

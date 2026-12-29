@@ -57,13 +57,15 @@ def remove(rid: str):
 
 @app.post("/api/runs/{rid}/decision")
 def decide(rid: str, d: Decision):
-    with db.lock:  # one decision at a time, so an action cannot run twice
-        run = db.get("run:" + rid)
-        if not run or run["status"] != "pending":
-            raise HTTPException(409, "This run is not waiting for approval")
-        if d.approve and d.args:
-            try:
-                tools.check(run["tool"], d.args)
-            except ValueError as e:
-                raise HTTPException(400, str(e))
-        return drive(run, Command(resume=d.model_dump()))
+    run = db.get("run:" + rid)
+    if not run or run["status"] != "pending":
+        raise HTTPException(409, "This run is not waiting for approval")
+    if d.approve and d.args:
+        try:
+            tools.check(run["tool"], d.args)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+    run = db.claim("run:" + rid)
+    if not run:
+        raise HTTPException(409, "This run is not waiting for approval")
+    return drive(run, Command(resume=d.model_dump()))

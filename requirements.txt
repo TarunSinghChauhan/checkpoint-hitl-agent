@@ -4,3 +4,6 @@ httpx
 langgraph
 langgraph-checkpoint-sqlite
 pytest
+langgraph-checkpoint-postgres
+psycopg[binary]
+psycopg-pool
