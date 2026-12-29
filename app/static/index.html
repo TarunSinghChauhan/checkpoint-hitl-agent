@@ -68,19 +68,9 @@ function type(){const W=logo.width=logo.clientWidth,H=logo.height=100,size=Math.
 const reveal=()=>document.body.classList.remove('intro');
 function typing(){if(typed<10){typed++;type();setTimeout(typing,220)}else setTimeout(reveal,still?0:1100)}
 addEventListener('pointerdown',reveal,{once:true});
-let ripples=[],nextDrop=0,lastMove=0;
-const drop=(x,y,f)=>ripples.push({x,y,f,t:performance.now()});
-addEventListener('pointermove',e=>{if(!still&&performance.now()-lastMove>140){lastMove=performance.now();drop(e.clientX,e.clientY,.5)}});
 function tick(){
  dust.clearRect(0,0,innerWidth,innerHeight);dust.fillStyle='#55555c';
- const now=performance.now();
- if(!still&&now>nextDrop){drop(Math.random()*innerWidth,Math.random()*innerHeight,1);nextDrop=now+450+Math.random()*700}
- ripples=ripples.filter(p=>now-p.t<4500);
- for(const p of ripples){const age=(now-p.t)/4500;
-  for(let i=0;i<4;i++){const rad=age*260*p.f-i*22*p.f;if(rad<=0)continue;const a=(1-age)**2*(1-i*.2)*.55*p.f;
-   dust.lineWidth=2.5-i*.5;
-   dust.strokeStyle=`rgba(225,228,238,${a})`;dust.beginPath();dust.ellipse(p.x,p.y,rad,rad*.38,0,0,7);dust.stroke();
-   dust.strokeStyle=`rgba(0,0,0,${a})`;dust.beginPath();dust.ellipse(p.x,p.y+4,rad,rad*.38,0,0,7);dust.stroke()}}
+
  lg.clearRect(0,0,logo.width,100);
  for(const d of dots){const dx=d.x-mouse.x,dy=d.y-mouse.y,q=Math.hypot(dx,dy);
   if(q<60&&!still){d.vx+=dx/(q||1)*2;d.vy+=dy/(q||1)*2}
