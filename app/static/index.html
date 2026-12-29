@@ -1,71 +1,110 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Checkpoint</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;500;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#eef1f4;--card:#fff;--ink:#17212b;--mute:#566472;--line:#d3dae1;--stop:#ffc400;--go:#14794a;--no:#b3261e;color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--bg:#10171f;--card:#19232d;--ink:#e8edf2;--mute:#9aa8b5;--line:#2c3a48;--go:#4cc38a;--no:#ff7a70;color-scheme:dark}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
-.top,main{max-width:1280px;margin:auto;padding:16px 24px}h1,h2,h3{margin:0 0 8px;line-height:1.2}p{margin:4px 0;color:var(--mute)}
-form{display:flex;gap:8px;margin:12px 0 8px}input{font:inherit;width:100%;padding:10px 12px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px}
-button{font:inherit;padding:8px 14px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}
-button:hover{border-color:var(--mute)}:focus-visible{outline:2px solid var(--stop);outline-offset:2px}
-.primary{background:var(--stop);border-color:var(--stop);color:#17212b;font-weight:600}
-.counts{display:flex;gap:28px;margin-top:14px}.counts b{font-size:26px;margin-right:6px}
-main{display:grid;grid-template-columns:300px minmax(0,1fr) 320px;gap:16px;align-items:start}
-@media(max-width:1000px){main{grid-template-columns:1fr}}
-.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:16px}
-.item{display:block;width:100%;text-align:left;margin-bottom:8px;border-left:6px solid var(--line)}.item small{display:block;color:var(--mute)}
-.pending{border-left-color:var(--stop)}.done{border-left-color:var(--go)}.rejected,.failed{border-left-color:var(--no)}.sel{border-color:var(--ink)}
-.stripe{height:10px;margin:-18px -18px 16px;border-radius:9px 9px 0 0;background:repeating-linear-gradient(135deg,var(--stop) 0 12px,#17212b 12px 24px)}
-label{display:block;margin:10px 0;color:var(--mute)}label input{margin-top:4px}
-table{width:100%;border-collapse:collapse;margin-bottom:16px}td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:600}
-.change{padding:12px;border:1px dashed var(--mute);border-radius:6px;margin:12px 0}
-ol{list-style:none;padding:0}li{border-left:2px solid var(--line);padding:0 0 12px 14px}#err{color:var(--no)}
+:root{--bg:#050505;--panel:#101011;--raise:#19191b;--line:#29292c;--mute:#85858c;--ink:#ededf0;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:300 14px/1.6 Sora,"Segoe UI",sans-serif;min-height:100vh}
+canvas.fx{position:fixed;inset:0;pointer-events:none}#dust{z-index:0}#boom{z-index:9}
+header,main{position:relative;z-index:1;max-width:1320px;margin:auto;padding:0 24px}
+#logo{display:block;width:100%;height:170px}h1{position:absolute;left:-9999px}h2,h3{font-weight:500;margin:0 0 10px}h2{font-size:24px}p{margin:6px 0;color:var(--mute)}
+.tag{text-align:center;margin-top:-16px}
+form{display:flex;gap:10px;max-width:760px;margin:20px auto 12px;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:40px}
+form:focus-within{border-color:var(--mute);box-shadow:0 0 40px #ffffff14}
+input{font:inherit;width:100%;color:var(--ink);background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:11px 14px}form input{background:none;border:0;outline:0}
+button{font:inherit;color:var(--ink);background:var(--raise);border:1px solid var(--line);border-radius:30px;padding:9px 18px;cursor:pointer;transition:border-color .2s,background .2s}
+button:hover{border-color:var(--ink)}:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.primary{background:var(--ink);color:#000;font-weight:500;white-space:nowrap}.primary:hover{background:#bdbdc4}
+#chips,#counts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}#chips button{color:var(--mute);font-size:12px}
+#counts{gap:56px;margin:28px 0}#counts b{display:block;font-size:44px;font-weight:800;line-height:1;text-align:center}#counts span{color:var(--mute);text-align:center}
+#err{text-align:center;color:var(--ink)}
+main{display:grid;grid-template-columns:290px minmax(0,1fr) 330px;gap:18px;align-items:start;padding-bottom:40px}@media(max-width:1000px){main{grid-template-columns:1fr}}
+.panel{background:linear-gradient(160deg,#161618,#0c0c0d);border:1px solid var(--line);border-radius:16px;padding:22px}
+.item{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border-radius:12px;margin-bottom:8px}.item small{display:block;color:var(--mute)}
+.item.sel{border-color:var(--ink);background:#242427}.dot{flex:none;width:10px;height:10px;border-radius:50%;border:1px solid var(--mute)}
+.pending .dot{background:var(--ink);box-shadow:0 0 0 5px #ffffff22}.done .dot{background:var(--mute)}.failed .dot,.rejected .dot{border-style:dashed}
+.stripe{height:6px;margin-bottom:18px;background:repeating-linear-gradient(135deg,#d9d9de 0 10px,#2b2b2e 10px 20px)}
+label{display:block;margin:12px 0;color:var(--mute)}label input{display:block;margin-top:4px}
+.change{border:1px dashed #55555b;border-radius:10px;padding:14px;margin:14px 0;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;margin-bottom:20px}td,th{text-align:left;padding:7px 4px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:300}
+ol{list-style:none;padding:0;margin:0}li{border-left:1px solid #55555b;padding:0 0 14px 16px;overflow-wrap:anywhere}li p{margin:0;font-size:12px}
 </style></head><body>
-<header class="top"><h1>Checkpoint</h1><p>Risky agent actions stop here until you approve them. <span id="mode"></span></p>
+<canvas class="fx" id="dust"></canvas><canvas class="fx" id="boom"></canvas>
+<header><h1>Checkpoint</h1><canvas id="logo" aria-hidden="true"></canvas><p class="tag">Risky agent actions stop here until you approve them. <span id="mode"></span></p>
 <form id="f"><input id="t" aria-label="Task" placeholder="Tell the agent what to do"><button class="primary">Run task</button></form>
-<div id="chips"></div><div class="counts" id="counts"></div><p id="err" role="alert"></p></header>
-<main><nav id="list" aria-label="Tasks"></nav><section class="box" id="detail"></section><aside class="box" id="world"></aside></main>
+<div id="chips"></div><div id="counts"></div><p id="err" role="alert"></p></header>
+<main><nav id="list" aria-label="Tasks"></nav><section class="panel" id="detail"></section><aside class="panel" id="world"></aside></main>
 <script>
-const $=id=>document.getElementById(id);let data={runs:[],world:{orders:{},users:{},emails:{}}},sel,shown,busy=false;
+const $=id=>document.getElementById(id),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let data={runs:[],world:{orders:{},users:{},emails:{}}},sel,shown,busy=false;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const label={pending:'Needs approval',done:'Done',rejected:'Rejected',failed:'Failed',running:'Running'};
 const title={lookup_order:'Look up an order',refund_order:'Refund an order',delete_user:'Delete a user',send_email:'Send an email'};
-const examples=['Look up order 1042','Refund order 1042','Refund order 1043','Delete user 7','Email asha@example.com about her refund'];
-$('chips').innerHTML=examples.map(x=>`<button type="button">${x}</button>`).join(' ');
+$('chips').innerHTML=['Look up order 1042','Refund order 1042','Refund order 1043','Delete user 7','Email asha@example.com about her refund'].map(x=>`<button type="button">${x}</button>`).join('');
 const current=()=>data.runs.find(r=>r.id===sel);
+const dust=$('dust').getContext('2d'),boom=$('boom').getContext('2d'),logo=$('logo'),lg=logo.getContext('2d');
+let bits=[],stars=[],dots=[],mouse={x:-999,y:-999};
+function setup(){for(const c of[$('dust'),$('boom')]){c.width=innerWidth;c.height=innerHeight}
+ stars=Array.from({length:90},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,v:.08+Math.random()*.25,s:Math.random()*1.8}));
+ logo.width=logo.clientWidth;logo.height=170;const size=Math.min(96,logo.width/7);
+ lg.clearRect(0,0,logo.width,170);lg.font=`800 ${size}px Sora,"Segoe UI",sans-serif`;lg.textAlign='center';lg.textBaseline='middle';lg.fillStyle='#fff';lg.fillText('CHECKPOINT',logo.width/2,85);
+ const px=lg.getImageData(0,0,logo.width,170).data;dots=[];
+ for(let y=0;y<170;y+=3)for(let x=0;x<logo.width;x+=3)if(px[(y*logo.width+x)*4+3]>128)
+  dots.push({hx:x,hy:y,x:still?x:Math.random()*logo.width,y:still?y:Math.random()*170,vx:0,vy:0,c:`hsl(240 3% ${55+Math.random()*40}%)`})}
+function tick(){
+ dust.clearRect(0,0,innerWidth,innerHeight);dust.fillStyle='#55555c';
+ for(const s of stars){if(!still){s.y-=s.v;if(s.y<0)s.y=innerHeight}dust.fillRect(s.x,s.y,s.s,s.s)}
+ lg.clearRect(0,0,logo.width,170);
+ for(const d of dots){const dx=d.x-mouse.x,dy=d.y-mouse.y,q=Math.hypot(dx,dy);
+  if(q<60&&!still){d.vx+=dx/(q||1)*2;d.vy+=dy/(q||1)*2}
+  d.vx=(d.vx+(d.hx-d.x)*.03)*.85;d.vy=(d.vy+(d.hy-d.y)*.03)*.85;d.x+=d.vx;d.y+=d.vy;lg.fillStyle=d.c;lg.fillRect(d.x,d.y,2,2)}
+ boom.clearRect(0,0,innerWidth,innerHeight);
+ bits=bits.filter(b=>b.a>0);
+ for(const b of bits){b.x+=b.vx;b.y+=b.vy;b.vx+=.06;b.vy-=.025;b.a-=.012;boom.globalAlpha=Math.max(b.a,0);boom.fillStyle=b.c;boom.fillRect(b.x,b.y,b.s,b.s)}
+ boom.globalAlpha=1;requestAnimationFrame(tick)}
+function disintegrate(el){if(!el||still)return Promise.resolve();const r=el.getBoundingClientRect(),start=performance.now();let last=0;
+ return new Promise(done=>{const step=now=>{const p=Math.min((now-start)/1100,1),edge=r.width*p;
+  for(let x=last;x<edge;x+=5)for(let y=0;y<r.height;y+=7)if(Math.random()<.6)
+   bits.push({x:r.left+x,y:r.top+y+Math.random()*7,vx:Math.random()*2.5,vy:(Math.random()-.6)*2,a:.6+Math.random()*.6,s:1+Math.random()*2.5,c:`hsl(240 3% ${30+Math.random()*65}%)`});
+  last=edge;el.style.clipPath=`inset(0 0 0 ${p*100}%)`;
+  if(p<1)requestAnimationFrame(step);else setTimeout(()=>{el.style.clipPath='';done()},250)};requestAnimationFrame(step)})}
 async function call(url,body){const r=await fetch(url,body&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
  const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(typeof j.detail==='string'?j.detail:'The server returned an error');return j}
-function fields(){const out={};document.querySelectorAll('[data-arg]').forEach(i=>out[i.dataset.arg]=i.type==='number'?Number(i.value):i.value);return out}
+function fields(){const o={};document.querySelectorAll('[data-arg]').forEach(i=>o[i.dataset.arg]=i.type==='number'?Number(i.value):i.value);return o}
 function preview(r,a){const w=data.world;
- if(r.tool==='refund_order'){const o=w.orders[a.order_id];return o?`Order ${esc(a.order_id)} changes from <b>${esc(o.status)}</b> to <b>refunded $${esc(a.amount)}</b> (order total $${o.amount}).`:'That order does not exist.'}
+ if(r.tool==='refund_order'){const o=w.orders[a.order_id];return o?`Order ${esc(a.order_id)}: <s>${esc(o.status)}</s> becomes <b>refunded $${esc(a.amount)}</b> of $${o.amount}.`:'That order does not exist.'}
  if(r.tool==='delete_user'){const u=w.users[a.user_id];return u?`<b>${esc(u.name)}</b> (${u.active?'active':'inactive'}) will be permanently removed.`:'That user does not exist.'}
  if(r.tool==='send_email')return `An email to <b>${esc(a.to)}</b> will be added to the outbox.`;return 'No data will change.'}
-function table(head,rows){return `<table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`}
+const table=(head,rows)=>`<table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr data-id="${esc(r[0])}">${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`;
 function draw(){const w=data.world,runs=data.runs;
  $('mode').textContent=data.mode==='ollama'?'Planner: local model through Ollama.':'Demo mode: scripted planner, no AI model.';
- $('counts').innerHTML=[['pending','waiting'],['done','done'],['rejected','rejected']].map(([s,n])=>`<span><b>${runs.filter(r=>r.status===s).length}</b>${n}</span>`).join('');
- $('list').innerHTML=runs.map(r=>`<button class="item ${r.status} ${r.id===sel?'sel':''}" data-id="${r.id}">${esc(r.text)}<small>${label[r.status]}</small></button>`).join('')||'<p>No tasks yet. Pick an example above.</p>';
+ $('counts').innerHTML=['pending','done','rejected','failed'].map(s=>`<span><b>${runs.filter(r=>r.status===s).length}</b>${s==='pending'?'waiting':s}</span>`).join('');
+ $('list').innerHTML=runs.map(r=>`<button class="item ${r.status} ${r.id===sel?'sel':''}" data-id="${r.id}"><i class="dot"></i><span>${esc(r.text)}<small>${label[r.status]}</small></span></button>`).join('')||'<p>No tasks yet. Pick an example above.</p>';
  $('world').innerHTML='<h3>Orders</h3>'+table(['ID','Amount','Status'],Object.entries(w.orders).map(([i,o])=>[i,'$'+o.amount,o.status]))
-  +'<h3>Users</h3>'+table(['ID','Name','Active'],Object.entries(w.users).map(([i,u])=>[i,u.name,u.active?'Yes':'No']))
+  +'<h3 id="uh">Users</h3>'+table(['ID','Name','Active'],Object.entries(w.users).map(([i,u])=>[i,u.name,u.active?'Yes':'No']))
   +'<h3>Outbox</h3>'+(Object.values(w.emails).map(m=>`<p>To ${esc(m.to)}</p>`).join('')||'<p>No emails sent.</p>');
- const r=current(),key=r?r.id+r.status:'';if(r&&key===shown)return;shown=key;
- if(!r){$('detail').innerHTML='<h2>Nothing selected</h2><p>Run a task or pick one from the list. Low-risk actions run on their own. Deletes, emails and refunds over $100 wait for you.</p>';return}
+ const r=current(),key=r?r.id+r.status:'none';if(key===shown)return;shown=key;
+ if(!r){$('detail').innerHTML='<h2>Nothing selected</h2><p>Run a task or pick one from the list. Deletes, emails and refunds over $100 wait for you.</p>';return}
  const wait=r.status==='pending';
  $('detail').innerHTML=`${wait?'<div class="stripe"></div>':''}<h2>${title[r.tool]||'No matching action'}</h2><p>${esc(r.why||r.error)}</p>
  ${wait?Object.entries(r.args).map(([k,v])=>`<label>${esc(k.replace('_',' '))}<input data-arg="${esc(k)}" type="${typeof v==='number'?'number':'text'}" step="any" value="${esc(v)}"></label>`).join('')+
- `<div class="change" id="change">${preview(r,r.args)}</div><label>Note for the audit log<input id="note"></label><button class="primary" data-go="1">Approve and run</button> <button data-go="0">Reject</button><p>Shortcuts: Shift+A approves, Shift+R rejects, J and K move through tasks.</p>`
- :`<div class="change">${esc(r.result||r.error||'')}</div>`}
- <h3>Timeline</h3><ol>${(r.log||[]).map(e=>`<li>${esc(e.event)}<p>${new Date(e.ts).toLocaleTimeString()}</p></li>`).join('')}</ol>`}
-async function load(){try{data=await call('/api/state');draw()}catch(e){$('err').textContent='Cannot reach the server. Check that it is running.'}}
+ `<div class="change" id="change">${preview(r,r.args)}</div><label>Note for the audit log<input id="note"></label><button class="primary" data-go="1">Approve and run</button> <button data-go="0">Reject</button><p>Shift+A approves, Shift+R rejects, J and K move.</p>`
+ :`<div class="change">${esc(r.result||r.error)}</div>`}
+ ${r.log?.length?`<h3>Timeline</h3><ol>${r.log.map(e=>`<li>${esc(e.event)}<p>${new Date(e.ts).toLocaleTimeString()}</p></li>`).join('')}</ol>`:''}`}
+const offline='Cannot reach the server. Check that it is running.';
+async function load(){if(busy)return;try{const d=await call('/api/state');if(busy)return;data=d;if($('err').textContent===offline)$('err').textContent='';draw()}catch(e){$('err').textContent=offline}}
 async function submit(text){$('err').textContent='';try{const r=await call('/api/runs',{text});sel=r.id;$('t').value='';await load()}catch(e){$('err').textContent=e.message}}
 async function decide(ok){const r=current();if(!r||r.status!=='pending'||busy)return;busy=true;$('err').textContent='';
- try{await call(`/api/runs/${r.id}/decision`,{approve:ok,args:ok?fields():null,note:$('note').value});await load()}catch(e){$('err').textContent=e.message}busy=false}
+ try{const args=ok?fields():null,res=await call(`/api/runs/${r.id}/decision`,{approve:ok,args,note:$('note').value});
+  const gone=ok&&res.status==='done'&&r.tool==='delete_user'&&[...document.querySelectorAll('#uh+table tr[data-id]')].find(t=>t.dataset.id===String(args.user_id));
+  await Promise.all([disintegrate($('detail')),disintegrate(gone)]);shown=''}catch(e){$('err').textContent=e.message}
+ busy=false;await load()}
 $('f').onsubmit=e=>{e.preventDefault();submit($('t').value)};
 $('chips').onclick=e=>{if(e.target.tagName==='BUTTON')submit(e.target.textContent)};
-$('list').onclick=e=>{const b=e.target.closest('[data-id]');if(b){sel=b.dataset.id;draw()}};
+$('list').onclick=e=>{const b=e.target.closest('[data-id]');if(b&&!busy){sel=b.dataset.id;draw()}};
 $('detail').onclick=e=>{if(e.target.dataset.go)decide(e.target.dataset.go==='1')};
 $('detail').oninput=()=>{const c=$('change'),r=current();if(c&&r)c.innerHTML=preview(r,fields())};
-document.onkeydown=e=>{if(e.target.tagName==='INPUT'||e.ctrlKey||e.metaKey||e.repeat)return;const k=e.key.toLowerCase();
+logo.onpointermove=e=>{mouse={x:e.offsetX,y:e.offsetY}};logo.onpointerleave=()=>{mouse={x:-999,y:-999}};
+document.onkeydown=e=>{if(e.target.tagName==='INPUT'||e.ctrlKey||e.metaKey||e.repeat||busy)return;const k=e.key.toLowerCase();
  if(e.shiftKey&&k==='a')decide(true);else if(e.shiftKey&&k==='r')decide(false);
  else if((k==='j'||k==='k')&&data.runs.length){const i=data.runs.findIndex(r=>r.id===sel);sel=data.runs[Math.max(0,Math.min(data.runs.length-1,i+(k==='j'?1:-1)))].id;draw()}};
-load();setInterval(load,4000);
+addEventListener('resize',setup);document.fonts.ready.then(setup);setup();tick();load();setInterval(load,4000);
 </script></body></html>
