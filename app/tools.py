@@ -23,7 +23,8 @@ def run(tool, args):
         check(tool, args)
         w = db.get("world")
         if tool == "lookup_order":
-            return f"Order {args['order_id']}: {w['orders'][str(args['order_id'])]}"
+            o = w["orders"][str(args["order_id"])]
+            return f"Order {args['order_id']}: ${o['amount']}, {o['status']}"
         if tool == "refund_order":
             w["orders"][str(args["order_id"])]["status"] = f"refunded {args['amount']}"
             out = f"Refunded ${args['amount']} on order {args['order_id']}"
