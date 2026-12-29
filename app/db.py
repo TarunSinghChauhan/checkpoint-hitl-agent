@@ -21,7 +21,7 @@ def put(k, v):
 def runs():
     with lock:
         rows = conn.execute("SELECT v FROM kv WHERE k LIKE 'run:%' ORDER BY rowid DESC").fetchall()
-    return [json.loads(r[0]) for r in rows]
+    return [v for v in (json.loads(r[0]) for r in rows) if not v.get("hidden")]
 
 if get("world") is None:
     put("world", SEED)

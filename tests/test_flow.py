@@ -24,3 +24,10 @@ def test_reject_changes_nothing():
 
 def test_demo_mode_explains_its_limit():
     assert "Demo mode" in new("make me a sandwich")["result"]
+
+def test_delete_hides_but_keeps_record():
+    from app import db
+    r = new("Look up order 1042")
+    assert c.delete(f"/api/runs/{r['id']}").status_code == 200
+    assert r["id"] not in [x["id"] for x in c.get("/api/state").json()["runs"]]
+    assert db.get("run:" + r["id"])["log"]

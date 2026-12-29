@@ -29,6 +29,7 @@ ol{list-style:none;padding:0;margin:0}li{border-left:1px solid #55555b;padding:0
 .panel{background:none;border:0;padding:8px}.change{border:0;padding:0;font-size:16px;line-height:1.8}
 .item{background:none;border-color:transparent}.item.sel{background:#ffffff12;border-color:transparent}
 #mode{display:block;text-align:center;font-size:12px}summary{cursor:pointer;color:var(--mute);margin-top:24px}details ol{margin-top:12px}
+.item span{min-width:0;overflow-wrap:anywhere}.del{margin-top:20px;font-size:12px}
 </style></head><body>
 <canvas class="fx" id="dust"></canvas><canvas class="fx" id="boom"></canvas>
 <header><h1>Checkpoint</h1><canvas id="logo" aria-hidden="true"></canvas><span id="mode"></span>
@@ -46,7 +47,7 @@ const current=()=>data.runs.find(r=>r.id===sel);
 const dust=$('dust').getContext('2d'),boom=$('boom').getContext('2d'),logo=$('logo'),lg=logo.getContext('2d');
 let bits=[],stars=[],dots=[],mouse={x:-999,y:-999};
 function setup(){for(const c of[$('dust'),$('boom')]){c.width=innerWidth;c.height=innerHeight}
- stars=Array.from({length:90},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,v:.08+Math.random()*.25,s:Math.random()*1.8}));
+ stars=Array.from({length:innerWidth<700?9:22},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,dx:(Math.random()-.5)*.5,dy:(Math.random()-.5)*.5,z:9+Math.random()*9}));
  logo.width=logo.clientWidth;logo.height=100;const size=Math.min(64,logo.width/7);
  lg.clearRect(0,0,logo.width,100);lg.font=`800 ${size}px Sora,"Segoe UI",sans-serif`;lg.textAlign='center';lg.textBaseline='middle';lg.fillStyle='#fff';lg.fillText('CHECKPOINT',logo.width/2,52);
  const px=lg.getImageData(0,0,logo.width,100).data;dots=[];
@@ -54,10 +55,14 @@ function setup(){for(const c of[$('dust'),$('boom')]){c.width=innerWidth;c.heigh
   dots.push({hx:x,hy:y,x:still?x:Math.random()*logo.width,y:still?y:Math.random()*100,vx:0,vy:0,c:`hsl(240 3% ${55+Math.random()*40}%)`})}
 function tick(){
  dust.clearRect(0,0,innerWidth,innerHeight);dust.fillStyle='#55555c';
- const time=still?0:performance.now()/2600;
- for(let i=0;i<14;i++){dust.beginPath();dust.strokeStyle=`rgba(190,190,205,${.05+i*.008})`;
-  for(let x=0;x<=innerWidth+20;x+=20){const y=innerHeight*.62+i*16+Math.sin(x/260+time+i*.28)*70+Math.sin(x/110-time*1.4+i*.5)*22;x?dust.lineTo(x,y):dust.moveTo(x,y)}
-  dust.stroke()}
+ for(const s of stars){if(!still){s.x+=s.dx;s.y+=s.dy;if(s.x<-30||s.x>innerWidth+30)s.dx*=-1;if(s.y<-30||s.y>innerHeight+30)s.dy*=-1}}
+ stars.forEach((p,i)=>{for(const q of stars.slice(i+1)){const d=Math.hypot(p.x-q.x,p.y-q.y);if(d<230){
+  dust.strokeStyle=`rgba(180,180,195,${(1-d/230)*.3})`;dust.beginPath();dust.moveTo(p.x,p.y);dust.lineTo(q.x,q.y);dust.stroke();
+  if(!still){const k=(performance.now()/2400+i*.17)%1;dust.fillStyle='#d8d8e0';dust.fillRect(p.x+(q.x-p.x)*k,p.y+(q.y-p.y)*k,2,2)}}}});
+ for(const p of stars){const z=p.z,y=p.y+(still?0:Math.sin(performance.now()/700+p.x/90)*3);
+  dust.save();dust.translate(p.x,y);dust.globalAlpha=.55;dust.strokeStyle=dust.fillStyle='#b4b4c0';dust.lineWidth=1.5;
+  dust.beginPath();dust.roundRect(-z,-z*.75,z*2,z*1.5,z*.4);dust.moveTo(0,-z*.75);dust.lineTo(0,-z*1.3);dust.stroke();
+  dust.beginPath();for(const [x,yy,r] of [[-z*.4,0,z*.18],[z*.4,0,z*.18],[0,-z*1.4,z*.15]]){dust.moveTo(x+r,yy);dust.arc(x,yy,r,0,7)}dust.fill();dust.restore()}
  lg.clearRect(0,0,logo.width,100);
  for(const d of dots){const dx=d.x-mouse.x,dy=d.y-mouse.y,q=Math.hypot(dx,dy);
   if(q<60&&!still){d.vx+=dx/(q||1)*2;d.vy+=dy/(q||1)*2}
@@ -89,7 +94,7 @@ function draw(){const w=data.world,runs=data.runs;
  const r=current(),key=r?r.id+r.status:'none';if(key===shown)return;shown=key;
  if(!r){$('detail').innerHTML='';return}
  const wait=r.status==='pending';
- $('detail').innerHTML=`${wait?'<div class="stripe"></div>':''}<h2>${title[r.tool]||'No matching action'}</h2>${wait?`<p>${esc(r.why)}</p>`:''}
+ $('detail').innerHTML=`${wait?'':'<button class="del" data-del="1">Delete task</button>'}${wait?'<div class="stripe"></div>':''}<h2>${title[r.tool]||'No matching action'}</h2>${wait?`<p>${esc(r.why)}</p>`:''}
  ${wait?Object.entries(r.args).map(([k,v])=>`<label>${esc(k.replace('_',' '))}<input data-arg="${esc(k)}" type="${typeof v==='number'?'number':'text'}" step="any" value="${esc(v)}"></label>`).join('')+
  `<div class="change" id="change">${preview(r,r.args)}</div><label>Note for the audit log<input id="note"></label><button class="primary" data-go="1">Approve and run</button> <button data-go="0">Reject</button>`
  :`<div class="change">${esc(r.result||r.error)}</div>`}
@@ -105,7 +110,10 @@ async function decide(ok){const r=current();if(!r||r.status!=='pending'||busy)re
 $('f').onsubmit=e=>{e.preventDefault();submit($('t').value)};
 $('chips').onclick=e=>{if(e.target.tagName==='BUTTON')submit(e.target.textContent)};
 $('list').onclick=e=>{const b=e.target.closest('[data-id]');if(b&&!busy){sel=b.dataset.id;draw()}};
-$('detail').onclick=e=>{if(e.target.dataset.go)decide(e.target.dataset.go==='1')};
+async function remove(){const r=current();if(!r||busy)return;busy=true;$('err').textContent='';
+ try{const res=await fetch('/api/runs/'+r.id,{method:'DELETE'});if(!res.ok)throw Error('Could not delete the task');
+  await disintegrate($('detail'));sel=undefined;shown=''}catch(e){$('err').textContent=e.message}busy=false;await load()}
+$('detail').onclick=e=>{if(e.target.dataset.del)remove();if(e.target.dataset.go)decide(e.target.dataset.go==='1')};
 $('detail').oninput=()=>{const c=$('change'),r=current();if(c&&r)c.innerHTML=preview(r,fields())};
 logo.onpointermove=e=>{mouse={x:e.offsetX,y:e.offsetY}};logo.onpointerleave=()=>{mouse={x:-999,y:-999}};
 document.onkeydown=e=>{if(e.target.tagName==='INPUT'||e.ctrlKey||e.metaKey||e.repeat||busy)return;const k=e.key.toLowerCase();

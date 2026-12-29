@@ -45,6 +45,16 @@ def submit(task: Task):
     run = {"id": uuid.uuid4().hex[:8], "text": task.text[:500], "status": "running"}
     return drive(run, {"text": run["text"]})
 
+@app.delete("/api/runs/{rid}")
+def remove(rid: str):
+    """Hide a finished task. The record stays, so the audit trail is kept."""
+    with db.lock:
+        run = db.get("run:" + rid)
+        if not run or run["status"] == "pending":
+            raise HTTPException(409, "Approve or reject the task before deleting it")
+        db.put("run:" + rid, {**run, "hidden": True})
+    return {"ok": True}
+
 @app.post("/api/runs/{rid}/decision")
 def decide(rid: str, d: Decision):
     with db.lock:  # one decision at a time, so an action cannot run twice
