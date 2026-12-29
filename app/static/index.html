@@ -26,11 +26,14 @@ label{display:block;margin:12px 0;color:var(--mute)}label input{display:block;ma
 .change{white-space:pre-wrap;border:1px dashed #55555b;border-radius:10px;padding:14px;margin:14px 0;overflow-wrap:anywhere}
 table{width:100%;border-collapse:collapse;margin-bottom:20px}td,th{text-align:left;padding:7px 4px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:300}
 ol{list-style:none;padding:0;margin:0}li{border-left:1px solid #55555b;padding:0 0 14px 16px;overflow-wrap:anywhere}li p{margin:0;font-size:12px}
+.panel{background:none;border:0;padding:8px}.change{border:0;padding:0;font-size:16px;line-height:1.8}
+.item{background:none;border-color:transparent}.item.sel{background:#ffffff12;border-color:transparent}
+#mode{display:block;text-align:center;font-size:12px}summary{cursor:pointer;color:var(--mute);margin-top:24px}details ol{margin-top:12px}
 </style></head><body>
 <canvas class="fx" id="dust"></canvas><canvas class="fx" id="boom"></canvas>
-<header><h1>Checkpoint</h1><canvas id="logo" aria-hidden="true"></canvas><p class="tag">Risky agent actions stop here until you approve them. <span id="mode"></span></p>
+<header><h1>Checkpoint</h1><canvas id="logo" aria-hidden="true"></canvas><span id="mode"></span>
 <form id="f"><input id="t" aria-label="Task" placeholder="Tell the agent what to do"><button class="primary">Run task</button></form>
-<div id="chips"></div><div id="counts"></div><p id="err" role="alert"></p></header>
+<div id="chips"></div><p id="err" role="alert"></p></header>
 <main><nav id="list" aria-label="Tasks"></nav><section class="panel" id="detail"></section><aside class="panel" id="world"></aside></main>
 <script>
 const $=id=>document.getElementById(id),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -51,7 +54,10 @@ function setup(){for(const c of[$('dust'),$('boom')]){c.width=innerWidth;c.heigh
   dots.push({hx:x,hy:y,x:still?x:Math.random()*logo.width,y:still?y:Math.random()*100,vx:0,vy:0,c:`hsl(240 3% ${55+Math.random()*40}%)`})}
 function tick(){
  dust.clearRect(0,0,innerWidth,innerHeight);dust.fillStyle='#55555c';
- for(const s of []){if(!still){s.y-=s.v;if(s.y<0)s.y=innerHeight}dust.fillRect(s.x,s.y,s.s,s.s)}
+ const time=still?0:performance.now()/2600;
+ for(let i=0;i<14;i++){dust.beginPath();dust.strokeStyle=`rgba(190,190,205,${.05+i*.008})`;
+  for(let x=0;x<=innerWidth+20;x+=20){const y=innerHeight*.62+i*16+Math.sin(x/260+time+i*.28)*70+Math.sin(x/110-time*1.4+i*.5)*22;x?dust.lineTo(x,y):dust.moveTo(x,y)}
+  dust.stroke()}
  lg.clearRect(0,0,logo.width,100);
  for(const d of dots){const dx=d.x-mouse.x,dy=d.y-mouse.y,q=Math.hypot(dx,dy);
   if(q<60&&!still){d.vx+=dx/(q||1)*2;d.vy+=dy/(q||1)*2}
@@ -75,20 +81,19 @@ function preview(r,a){const w=data.world;
  if(r.tool==='send_email')return `An email to <b>${esc(a.to)}</b> will be added to the outbox.`;return 'No data will change.'}
 const table=(head,rows)=>`<table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr data-id="${esc(r[0])}">${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`;
 function draw(){const w=data.world,runs=data.runs;
- $('mode').textContent=data.mode==='groq'?'Planner: Groq model.':data.mode==='ollama'?'Planner: local model through Ollama.':'Demo mode: scripted planner, no AI model.';
- $('counts').innerHTML=['pending','done','rejected','failed'].map(s=>`<span><b>${runs.filter(r=>r.status===s).length}</b>${s==='pending'?'waiting':s}</span>`).join('');
- $('list').innerHTML=runs.map(r=>`<button class="item ${r.status} ${r.id===sel?'sel':''}" data-id="${r.id}"><i class="dot"></i><span>${esc(r.text)}<small>${label[r.status]}</small></span></button>`).join('')||'<p>No tasks yet. Pick an example above.</p>';
+ $('mode').textContent=data.mode==='groq'?'Groq':data.mode==='ollama'?'Ollama':'Demo mode, no AI model';
+ $('list').innerHTML=runs.map(r=>`<button class="item ${r.status} ${r.id===sel?'sel':''}" data-id="${r.id}"><i class="dot"></i><span>${esc(r.text)}<small>${label[r.status]}</small></span></button>`).join('')||'';
  $('world').innerHTML='<h3>Orders</h3>'+table(['ID','Amount','Status'],Object.entries(w.orders).map(([i,o])=>[i,'$'+o.amount,o.status]))
   +'<h3 id="uh">Users</h3>'+table(['ID','Name','Active'],Object.entries(w.users).map(([i,u])=>[i,u.name,u.active?'Yes':'No']))
   +'<h3>Outbox</h3>'+(Object.values(w.emails).map(m=>`<p>To ${esc(m.to)}</p>`).join('')||'<p>No emails sent.</p>');
  const r=current(),key=r?r.id+r.status:'none';if(key===shown)return;shown=key;
- if(!r){$('detail').innerHTML='<h2>Nothing selected</h2><p>Run a task or pick one from the list. Deletes, emails and refunds over $100 wait for you.</p>';return}
+ if(!r){$('detail').innerHTML='';return}
  const wait=r.status==='pending';
- $('detail').innerHTML=`${wait?'<div class="stripe"></div>':''}<h2>${title[r.tool]||'No matching action'}</h2><p>${esc(r.why||r.error)}</p>
+ $('detail').innerHTML=`${wait?'<div class="stripe"></div>':''}<h2>${title[r.tool]||'No matching action'}</h2>${wait?`<p>${esc(r.why)}</p>`:''}
  ${wait?Object.entries(r.args).map(([k,v])=>`<label>${esc(k.replace('_',' '))}<input data-arg="${esc(k)}" type="${typeof v==='number'?'number':'text'}" step="any" value="${esc(v)}"></label>`).join('')+
- `<div class="change" id="change">${preview(r,r.args)}</div><label>Note for the audit log<input id="note"></label><button class="primary" data-go="1">Approve and run</button> <button data-go="0">Reject</button><p>Shift+A approves, Shift+R rejects, J and K move.</p>`
+ `<div class="change" id="change">${preview(r,r.args)}</div><label>Note for the audit log<input id="note"></label><button class="primary" data-go="1">Approve and run</button> <button data-go="0">Reject</button>`
  :`<div class="change">${esc(r.result||r.error)}</div>`}
- ${r.log?.length?`<h3>Timeline</h3><ol>${r.log.map(e=>`<li>${esc(e.event.slice(0,160))}<p>${new Date(e.ts).toLocaleTimeString()}</p></li>`).join('')}</ol>`:''}`}
+ ${r.log?.length?`<details><summary>History</summary><ol>${r.log.map(e=>`<li>${esc(e.event.slice(0,160))}<p>${new Date(e.ts).toLocaleTimeString()}</p></li>`).join('')}</ol></details>`:''}`}
 const offline='Cannot reach the server. Check that it is running.';
 async function load(){if(busy)return;try{const d=await call('/api/state');if(busy)return;data=d;if($('err').textContent===offline)$('err').textContent='';draw()}catch(e){$('err').textContent=offline}}
 async function submit(text){$('err').textContent='';try{const r=await call('/api/runs',{text});sel=r.id;$('t').value='';await load()}catch(e){$('err').textContent=e.message}}

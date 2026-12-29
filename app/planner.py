@@ -5,7 +5,8 @@ from . import db
 PROMPT = """Pick one tool for the request. Tools: lookup_order(order_id), refund_order(order_id, amount),
 delete_user(user_id), send_email(to, body),
 answer(text). Use answer for questions and chat, and put your full reply in text. Reply as JSON: {"tool": str, "args": object, "confidence": 0-1}.
-Never claim an action was done when using answer."""
+Never claim an action was done when using answer.
+You have no live data or web access. Never state recent scores, news or dates of events as fact; say you cannot check them."""
 
 def demo(text):
     t = text.lower()
