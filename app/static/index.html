@@ -30,12 +30,17 @@ ol{list-style:none;padding:0;margin:0}li{border-left:1px solid #55555b;padding:0
 .item{background:none;border-color:transparent}.item.sel{background:#ffffff12;border-color:transparent}
 #mode{display:block;text-align:center;font-size:12px}summary{cursor:pointer;color:var(--mute);margin-top:24px}details ol{margin-top:12px}
 .item span{min-width:0;overflow-wrap:anywhere}.del{margin-top:20px;font-size:12px}
+main{display:block;max-width:720px;text-align:left}
+#list,#world{position:fixed;top:0;bottom:0;width:min(330px,88vw);overflow:auto;background:#101013f2;padding:24px 18px 80px;z-index:5;transition:transform .35s}
+#list{left:0;transform:translateX(-105%)}#world{right:0;border-radius:0;transform:translateX(105%)}#list.open,#world.open{transform:none}
+.tab{position:fixed;bottom:16px;z-index:6;font-size:12px}
 </style></head><body>
 <canvas class="fx" id="dust"></canvas><canvas class="fx" id="boom"></canvas>
-<header><h1>Checkpoint</h1><canvas id="logo" aria-hidden="true"></canvas><span id="mode"></span>
+<header><h1>Checkpoint</h1><canvas id="logo" aria-hidden="true"></canvas>
 <form id="f"><input id="t" aria-label="Task" placeholder="Tell the agent what to do"><button class="primary">Run task</button></form>
 <div id="chips"></div><p id="err" role="alert"></p></header>
 <main><nav id="list" aria-label="Tasks"></nav><section class="panel" id="detail"></section><aside class="panel" id="world"></aside></main>
+<button class="tab" style="left:16px" data-open="list">Tasks</button><button class="tab" style="right:16px" data-open="world">Data</button>
 <script>
 const $=id=>document.getElementById(id),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let data={runs:[],world:{orders:{},users:{},emails:{}}},sel,shown,busy=false;
@@ -48,25 +53,29 @@ const dust=$('dust').getContext('2d'),boom=$('boom').getContext('2d'),logo=$('lo
 let bits=[],stars=[],dots=[],mouse={x:-999,y:-999};
 function setup(){for(const c of[$('dust'),$('boom')]){c.width=innerWidth;c.height=innerHeight}
  stars=Array.from({length:innerWidth<700?9:22},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,dx:(Math.random()-.5)*.5,dy:(Math.random()-.5)*.5,z:9+Math.random()*9}));
- logo.width=logo.clientWidth;logo.height=100;const size=Math.min(64,logo.width/7);
- lg.clearRect(0,0,logo.width,100);lg.font=`800 ${size}px Sora,"Segoe UI",sans-serif`;lg.textAlign='center';lg.textBaseline='middle';lg.fillStyle='#fff';lg.fillText('CHECKPOINT',logo.width/2,52);
- const px=lg.getImageData(0,0,logo.width,100).data;dots=[];
- for(let y=0;y<100;y+=3)for(let x=0;x<logo.width;x+=3)if(px[(y*logo.width+x)*4+3]>128)
-  dots.push({hx:x,hy:y,x:still?x:Math.random()*logo.width,y:still?y:Math.random()*100,vx:0,vy:0,c:`hsl(240 3% ${55+Math.random()*40}%)`})}
+ dots=[];type()}
+let typed=still?10:0,caret=0;
+function type(){const W=logo.width=logo.clientWidth,H=logo.height=100,size=Math.min(64,W/8);
+ lg.font=`800 ${size}px Sora,"Segoe UI",sans-serif`;lg.textBaseline='middle';lg.fillStyle='#fff';
+ const word='CHECKPOINT',x0=(W-lg.measureText(word).width)/2,part=word.slice(0,typed);lg.fillText(part,x0,52);
+ caret=typed<10?x0+lg.measureText(part).width+6:0;
+ const px=lg.getImageData(0,0,W,H).data,have=new Set(dots.map(d=>d.hx+','+d.hy));
+ for(let y=0;y<H;y+=3)for(let x=0;x<W;x+=3)if(px[(y*W+x)*4+3]>128&&!have.has(x+','+y))
+  dots.push({hx:x,hy:y,x:still?x:x+Math.random()*30-15,y:still?y:Math.random()*H,vx:0,vy:0,c:`hsl(240 3% ${55+Math.random()*40}%)`})}
+function typing(){if(typed<10){typed++;dots=[...dots];type();setTimeout(typing,190)}}
 function tick(){
  dust.clearRect(0,0,innerWidth,innerHeight);dust.fillStyle='#55555c';
  for(const s of stars){if(!still){s.x+=s.dx;s.y+=s.dy;if(s.x<-30||s.x>innerWidth+30)s.dx*=-1;if(s.y<-30||s.y>innerHeight+30)s.dy*=-1}}
  stars.forEach((p,i)=>{for(const q of stars.slice(i+1)){const d=Math.hypot(p.x-q.x,p.y-q.y);if(d<230){
   dust.strokeStyle=`rgba(180,180,195,${(1-d/230)*.3})`;dust.beginPath();dust.moveTo(p.x,p.y);dust.lineTo(q.x,q.y);dust.stroke();
   if(!still){const k=(performance.now()/2400+i*.17)%1;dust.fillStyle='#d8d8e0';dust.fillRect(p.x+(q.x-p.x)*k,p.y+(q.y-p.y)*k,2,2)}}}});
- for(const p of stars){const z=p.z,y=p.y+(still?0:Math.sin(performance.now()/700+p.x/90)*3);
-  dust.save();dust.translate(p.x,y);dust.globalAlpha=.55;dust.strokeStyle=dust.fillStyle='#b4b4c0';dust.lineWidth=1.5;
-  dust.beginPath();dust.roundRect(-z,-z*.75,z*2,z*1.5,z*.4);dust.moveTo(0,-z*.75);dust.lineTo(0,-z*1.3);dust.stroke();
-  dust.beginPath();for(const [x,yy,r] of [[-z*.4,0,z*.18],[z*.4,0,z*.18],[0,-z*1.4,z*.15]]){dust.moveTo(x+r,yy);dust.arc(x,yy,r,0,7)}dust.fill();dust.restore()}
+ for(const p of stars){const g=dust.createRadialGradient(p.x,p.y,0,p.x,p.y,p.z*2);g.addColorStop(0,'#ffffffcc');g.addColorStop(.15,'#c8c8d455');g.addColorStop(1,'#c8c8d400');
+  dust.fillStyle=g;dust.beginPath();dust.arc(p.x,p.y,p.z*2,0,7);dust.fill()}
  lg.clearRect(0,0,logo.width,100);
  for(const d of dots){const dx=d.x-mouse.x,dy=d.y-mouse.y,q=Math.hypot(dx,dy);
   if(q<60&&!still){d.vx+=dx/(q||1)*2;d.vy+=dy/(q||1)*2}
   d.vx=(d.vx+(d.hx-d.x)*.03)*.85;d.vy=(d.vy+(d.hy-d.y)*.03)*.85;d.x+=d.vx;d.y+=d.vy;lg.fillStyle=d.c;lg.fillRect(d.x,d.y,2,2)}
+ if(caret&&performance.now()%700<400){lg.fillStyle='#fff';lg.fillRect(caret,22,4,58)}
  boom.clearRect(0,0,innerWidth,innerHeight);
  bits=bits.filter(b=>b.a>0);
  for(const b of bits){b.x+=b.vx;b.y+=b.vy;b.vx+=.06;b.vy-=.025;b.a-=.012;boom.globalAlpha=Math.max(b.a,0);boom.fillStyle=b.c;boom.fillRect(b.x,b.y,b.s,b.s)}
@@ -86,7 +95,6 @@ function preview(r,a){const w=data.world;
  if(r.tool==='send_email')return `An email to <b>${esc(a.to)}</b> will be added to the outbox.`;return 'No data will change.'}
 const table=(head,rows)=>`<table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr data-id="${esc(r[0])}">${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`;
 function draw(){const w=data.world,runs=data.runs;
- $('mode').textContent=data.mode==='groq'?'Groq':data.mode==='ollama'?'Ollama':'Demo mode, no AI model';
  $('list').innerHTML=runs.map(r=>`<button class="item ${r.status} ${r.id===sel?'sel':''}" data-id="${r.id}"><i class="dot"></i><span>${esc(r.text)}<small>${label[r.status]}</small></span></button>`).join('')||'';
  $('world').innerHTML='<h3>Orders</h3>'+table(['ID','Amount','Status'],Object.entries(w.orders).map(([i,o])=>[i,'$'+o.amount,o.status]))
   +'<h3 id="uh">Users</h3>'+table(['ID','Name','Active'],Object.entries(w.users).map(([i,u])=>[i,u.name,u.active?'Yes':'No']))
@@ -107,9 +115,10 @@ async function decide(ok){const r=current();if(!r||r.status!=='pending'||busy)re
   const gone=ok&&res.status==='done'&&r.tool==='delete_user'&&[...document.querySelectorAll('#uh+table tr[data-id]')].find(t=>t.dataset.id===String(args.user_id));
   await Promise.all([disintegrate($('detail')),disintegrate(gone)]);shown=''}catch(e){$('err').textContent=e.message}
  busy=false;await load()}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>$(b.dataset.open).classList.toggle('open'));
 $('f').onsubmit=e=>{e.preventDefault();submit($('t').value)};
 $('chips').onclick=e=>{if(e.target.tagName==='BUTTON')submit(e.target.textContent)};
-$('list').onclick=e=>{const b=e.target.closest('[data-id]');if(b&&!busy){sel=b.dataset.id;draw()}};
+$('list').onclick=e=>{const b=e.target.closest('[data-id]');if(b&&!busy){sel=b.dataset.id;draw();$('list').classList.remove('open')}};
 async function remove(){const r=current();if(!r||busy)return;busy=true;$('err').textContent='';
  try{const res=await fetch('/api/runs/'+r.id,{method:'DELETE'});if(!res.ok)throw Error('Could not delete the task');
   await disintegrate($('detail'));sel=undefined;shown=''}catch(e){$('err').textContent=e.message}busy=false;await load()}
@@ -119,5 +128,5 @@ logo.onpointermove=e=>{mouse={x:e.offsetX,y:e.offsetY}};logo.onpointerleave=()=>
 document.onkeydown=e=>{if(e.target.tagName==='INPUT'||e.ctrlKey||e.metaKey||e.repeat||busy)return;const k=e.key.toLowerCase();
  if(e.shiftKey&&k==='a')decide(true);else if(e.shiftKey&&k==='r')decide(false);
  else if((k==='j'||k==='k')&&data.runs.length){const i=data.runs.findIndex(r=>r.id===sel);sel=data.runs[Math.max(0,Math.min(data.runs.length-1,i+(k==='j'?1:-1)))].id;draw()}};
-addEventListener('resize',setup);document.fonts.ready.then(setup);setup();tick();load();setInterval(load,4000);
+addEventListener('resize',setup);document.fonts.ready.then(()=>{setup();setTimeout(typing,300)});tick();load();setInterval(load,4000);
 </script></body></html>
