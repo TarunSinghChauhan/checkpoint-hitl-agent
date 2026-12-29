@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Checkpoint</title>
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#17212b;--mute:#5d6b78;--line:#d3dae1;--stop:#ffc400;--go:#14794a;--no:#b3261e;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#121a22;--card:#1a242e;--ink:#e8edf2;--mute:#9aa8b5;--line:#2d3a47;--go:#4cc38a;--no:#ff7a70;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+header,main{max-width:1100px;margin:auto;padding:16px}h1{margin:0;font-size:28px}p{margin:4px 0;color:var(--mute)}
+form{display:flex;gap:8px;margin-top:12px}input,textarea{font:inherit;width:100%;padding:10px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px}
+button{font:inherit;padding:9px 14px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}
+main{display:grid;grid-template-columns:300px 1fr;gap:16px}@media(max-width:720px){main{grid-template-columns:1fr}}
+.item{display:block;width:100%;text-align:left;white-space:normal;margin-bottom:6px;border-left:6px solid var(--line)}
+.pending{border-left-color:var(--stop)}.done{border-left-color:var(--go)}.rejected,.failed{border-left-color:var(--no)}.sel{outline:2px solid var(--ink)}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px}
+.stripe{height:10px;border-radius:3px;background:repeating-linear-gradient(135deg,var(--stop) 0 12px,#17212b 12px 24px)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere}li{margin-bottom:6px}#err{color:var(--no)}
+</style>
+<header><h1>Checkpoint</h1><p>Risky agent actions stop here until you approve them. <span id="mode"></span></p>
+<form id="f"><input id="t" aria-label="Task" placeholder="Refund order 1043"><button>Run task</button></form><p id="err" role="alert"></p></header>
+<main><nav id="list"></nav><div><section id="detail"></section><h3>Sandbox data</h3><section><pre id="world"></pre></section></div></main>
+<script>
+const $=id=>document.getElementById(id);let data={runs:[]},sel,shown;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const label={pending:'Needs approval',done:'Done',rejected:'Rejected',failed:'Failed',running:'Running'};
+async function call(url,body){$('err').textContent='';
+ const r=await fetch(url,body&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const j=await r.json();if(!r.ok){$('err').textContent=j.detail;throw Error(j.detail)}return j}
+function draw(){
+ $('mode').textContent=data.mode==='demo'?'Demo mode: scripted planner, no AI model.':'Planner: local model through Ollama.';
+ $('list').innerHTML=data.runs.map(r=>`<button class="item ${r.status} ${r.id===sel?'sel':''}" data-id="${r.id}"><b>${label[r.status]}</b><br>${esc(r.text)}</button>`).join('')||'<p>No tasks yet. Try “Refund order 1043”, “Delete user 7” or “Look up order 1042”.</p>';
+ $('world').textContent=JSON.stringify(data.world,null,2);
+ const r=data.runs.find(x=>x.id===sel),key=r?r.id+r.status:'';
+ if(key===shown)return;shown=key;
+ $('detail').innerHTML=!r?'<p>Pick a task to see what the agent wants to do.</p>':
+ `${r.status==='pending'?'<div class="stripe"></div>':''}<h2>${esc(r.tool||'No action')}</h2><p>${esc(r.why||r.error)}</p>
+ ${r.status==='pending'?`<p>Arguments (edit before approving)</p><textarea id="args" rows="5">${esc(JSON.stringify(r.args,null,2))}</textarea><p><input id="note" placeholder="Note for the audit log"></p><button data-go="1">Approve and run</button> <button data-go="0">Reject</button>`:`<pre>${esc(r.result||'')}</pre>`}
+ <h3>Timeline</h3><ol>${(r.log||[]).map(e=>`<li>${esc(e.event)}<p>${new Date(e.ts).toLocaleTimeString()}</p></li>`).join('')}</ol>`}
+async function load(){data=await call('/api/state');draw()}
+$('f').onsubmit=async e=>{e.preventDefault();const r=await call('/api/runs',{text:$('t').value});sel=r.id;$('t').value='';await load()};
+$('list').onclick=e=>{const b=e.target.closest('[data-id]');if(b){sel=b.dataset.id;draw()}};
+$('detail').onclick=async e=>{const go=e.target.dataset.go;if(go===undefined)return;let args;
+ try{args=JSON.parse($('args').value)}catch{$('err').textContent='Arguments must be valid JSON';return}
+ await call(`/api/runs/${sel}/decision`,{approve:go==='1',args:go==='1'?args:null,note:$('note').value});await load()};
+load();setInterval(()=>{if(!$('err').textContent)load()},4000);
+</script></html>

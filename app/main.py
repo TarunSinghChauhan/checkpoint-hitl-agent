@@ -1,0 +1,59 @@
+import uuid
+from pathlib import Path
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from langgraph.types import Command
+from pydantic import BaseModel
+from . import db, planner, tools
+from .graph import graph
+
+app = FastAPI(title="Checkpoint")
+
+class Task(BaseModel):
+    text: str
+
+class Decision(BaseModel):
+    approve: bool
+    args: dict | None = None
+    note: str = ""
+
+def drive(run, payload):
+    cfg = {"configurable": {"thread_id": run["id"]}}
+    try:
+        graph.invoke(payload, cfg)
+        snap = graph.get_state(cfg)
+        run.update(snap.values)
+        run["status"] = "pending" if snap.next else ("done" if run["decision"]["approve"] else "rejected")
+        run.pop("error", None)
+    except Exception as e:
+        run.update(status="failed", error=str(e))
+    db.put("run:" + run["id"], run)
+    return run
+
+@app.get("/")
+def home():
+    return FileResponse(Path(__file__).parent / "static" / "index.html")
+
+@app.get("/api/state")
+def state():
+    return {"mode": planner.MODE, "runs": db.runs(), "world": db.get("world")}
+
+@app.post("/api/runs")
+def submit(task: Task):
+    if not task.text.strip():
+        raise HTTPException(400, "Describe a task first")
+    run = {"id": uuid.uuid4().hex[:8], "text": task.text[:500], "status": "running"}
+    return drive(run, {"text": run["text"]})
+
+@app.post("/api/runs/{rid}/decision")
+def decide(rid: str, d: Decision):
+    with db.lock:  # one decision at a time, so an action cannot run twice
+        run = db.get("run:" + rid)
+        if not run or run["status"] != "pending":
+            raise HTTPException(409, "This run is not waiting for approval")
+        if d.approve and d.args:
+            try:
+                tools.check(run["tool"], d.args)
+            except ValueError as e:
+                raise HTTPException(400, str(e))
+        return drive(run, Command(resume=d.model_dump()))
