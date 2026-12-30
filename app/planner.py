@@ -42,7 +42,7 @@ def ollama(text):
 
 def groq(text):
     r = httpx.post("https://api.groq.com/openai/v1/chat/completions", timeout=60,
-        headers={"Authorization": "Bearer " + os.environ["GROQ_API_KEY"]},
+        headers={"Authorization": "Bearer " + os.environ["GROQ_API_KEY"].strip()},
         json={"model": os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"), "messages": messages(text),
               "response_format": {"type": "json_object"}})
     r.raise_for_status()

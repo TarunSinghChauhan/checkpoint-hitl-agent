@@ -26,7 +26,7 @@ def drive(run, payload):
         run["status"] = "pending" if snap.next else ("done" if run["decision"]["approve"] else "rejected")
         run.pop("error", None)
     except Exception as e:
-        run.update(status="failed", error=str(e))
+        run.update(status="failed", error=str(e) if isinstance(e, ValueError) else "Something went wrong on the server")
     db.put("run:" + run["id"], run)
     return run
 
